@@ -7,10 +7,11 @@ namespace LoanApp.Application.Interfaces.Services
 {
     public interface ILoanService
     {
-        // 1. სესხის დამატება
         Task AddLoanAsync(int userId, LoanCreateDto dto);
-
-        // 2. მომხმარებლის სესხების წამოღება
         Task<List<Loan>> GetUserLoansAsync(int userId);
+
+        // ახალი მეთოდები:
+        Task UpdateLoanAsync(int userId, int loanId, LoanUpdateDto dto);
+        Task DeleteLoanAsync(int userId, int loanId);
     }
 }

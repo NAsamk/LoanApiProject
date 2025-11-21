@@ -10,26 +10,23 @@ namespace LoanApp.Infrastructure.Configurations
         {
             builder.HasKey(x => x.Id);
 
+            // აქაც ვუთითებთ decimal ტიპს
             builder.Property(x => x.Amount)
-                .IsRequired()
-                .HasColumnType("decimal(18,2)");
+                   .HasColumnType("decimal(18,2)")
+                   .IsRequired();
 
-            builder.Property(x => x.PeriodMonths)
-                .IsRequired();
-
-            builder.Property(x => x.LoanType)
-                .IsRequired();
-
-            builder.Property(x => x.Currency)
-                .IsRequired();
-
-            builder.Property(x => x.Status)
-                .IsRequired();
+            builder.Property(x => x.PeriodMonths).IsRequired();
+            builder.Property(x => x.LoanType).IsRequired();
+            builder.Property(x => x.Currency).IsRequired();
+            builder.Property(x => x.Status).IsRequired();
 
             builder.Property(x => x.CreatedAt)
-                .HasDefaultValueSql("GETUTCDATE()");
+                   .HasDefaultValueSql("GETUTCDATE()");
 
-            // Relation already configured from User side
+            // კავშირი უკვე გაწერილია User-ის მხრიდან, მაგრამ აქაც შეიძლება იყოს
+            builder.HasOne(l => l.User)
+                   .WithMany(u => u.Loans)
+                   .HasForeignKey(l => l.UserId);
         }
     }
 }

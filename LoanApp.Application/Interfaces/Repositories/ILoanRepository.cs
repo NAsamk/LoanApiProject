@@ -6,10 +6,12 @@ namespace LoanApp.Application.Interfaces.Repositories
 {
     public interface ILoanRepository
     {
-        // სესხის დამატება
         Task AddAsync(Loan loan);
-
-        // მომხმარებლის სესხების წამოღება (ეს აკლდა)
         Task<List<Loan>> GetLoansByUserIdAsync(int userId);
+
+        // ახალი მეთოდები:
+        Task<Loan?> GetByIdAsync(int id); // კონკრეტული სესხის პოვნა
+        Task UpdateAsync(Loan loan);      // განახლება
+        Task DeleteAsync(Loan loan);      // წაშლა
     }
 }

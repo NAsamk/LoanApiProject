@@ -52,7 +52,8 @@ namespace LoanApp.Api
 
                 // --- JWT Authentication Setup ---
                 // უსაფრთხოებისთვის ეს გასაღები უნდა იყოს იგივე, რაც AuthService-ში
-                var jwtKey = builder.Configuration["JwtSettings:Key"] ?? "ThisIsAVerySecretKeyForMyLoanApp12345!";
+                // გასაღები უნდა იყოს მინიმუმ 64 სიმბოლო!
+                var jwtKey = builder.Configuration["JwtSettings:Key"] ?? "SuperSecretKeyForLoanAppThatIsLongEnoughForSHA512_AtLeast64CharactersLong_2024!";
 
                 builder.Services.AddAuthentication(options =>
                 {

@@ -83,7 +83,8 @@ namespace LoanApp.Application.Services
             };
 
             // Secret Key-ს წაკითხვა კონფიგურაციიდან
-            var keyString = _configuration["JwtSettings:Key"] ?? "ThisIsAVerySecretKeyForMyLoanApp12345!";
+            // აქაც იგივე გრძელი გასაღები ჩაწერე
+            var keyString = _configuration["JwtSettings:Key"] ?? "SuperSecretKeyForLoanAppThatIsLongEnoughForSHA512_AtLeast64CharactersLong_2024!";
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyString));
 
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha512Signature);

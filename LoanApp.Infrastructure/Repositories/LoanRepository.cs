@@ -1,9 +1,9 @@
 ﻿using LoanApp.Application.Interfaces.Repositories;
 using LoanApp.Domain.Entities;
 using LoanApp.Infrastructure.Data;
-using Microsoft.EntityFrameworkCore; // აუცილებელია ToListAsync-ისთვის
-using System.Collections.Generic; // აუცილებელია List-ისთვის
-using System.Linq; // აუცილებელია Where-ისთვის
+using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace LoanApp.Infrastructure.Repositories
@@ -17,7 +17,14 @@ namespace LoanApp.Infrastructure.Repositories
             _context = context;
         }
 
-        // მეთოდის იმპლემენტაცია (User-ის სესხების წამოღება)
+        // 1. სესხის დამატება
+        public async Task AddAsync(Loan loan)
+        {
+            await _context.Loans.AddAsync(loan);
+            await _context.SaveChangesAsync();
+        }
+
+        // 2. მომხმარებლის სესხების წამოღება
         public async Task<List<Loan>> GetLoansByUserIdAsync(int userId)
         {
             return await _context.Loans
@@ -25,10 +32,25 @@ namespace LoanApp.Infrastructure.Repositories
                                  .ToListAsync();
         }
 
-        // მეთოდის იმპლემენტაცია (სესხის დამატება)
-        public async Task AddAsync(Loan loan)
+        // --- ახალი მეთოდები (რაც გაკლდა) ---
+
+        // 3. კონკრეტული სესხის პოვნა ID-ით
+        public async Task<Loan?> GetByIdAsync(int id)
         {
-            await _context.Loans.AddAsync(loan);
+            return await _context.Loans.FindAsync(id);
+        }
+
+        // 4. სესხის განახლება
+        public async Task UpdateAsync(Loan loan)
+        {
+            _context.Loans.Update(loan);
+            await _context.SaveChangesAsync();
+        }
+
+        // 5. სესხის წაშლა
+        public async Task DeleteAsync(Loan loan)
+        {
+            _context.Loans.Remove(loan);
             await _context.SaveChangesAsync();
         }
     }

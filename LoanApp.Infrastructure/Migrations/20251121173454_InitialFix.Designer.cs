@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace LoanApp.Infrastructure.Migrations
 {
     [DbContext(typeof(LoanDbContext))]
-    [Migration("20251121152725_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20251121173454_InitialFix")]
+    partial class InitialFix
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
