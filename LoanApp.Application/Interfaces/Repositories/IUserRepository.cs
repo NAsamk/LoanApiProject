@@ -9,5 +9,6 @@ namespace LoanApp.Application.Interfaces.Repositories
         Task<User> GetByUsernameAsync(string username); // ეს დაემატა
         Task AddAsync(User user); // ეს დაემატა
         Task<bool> ExistsAsync(string email, string username); // დუბლიკატების შესამოწმებლად
+        Task UpdateAsync(User user);
     }
 }

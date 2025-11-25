@@ -12,26 +12,20 @@ namespace LoanApp.Infrastructure.Configurations
 
             builder.Property(x => x.Firstname).IsRequired().HasMaxLength(50);
             builder.Property(x => x.Lastname).IsRequired().HasMaxLength(50);
-
             builder.Property(x => x.Username).IsRequired().HasMaxLength(50);
-            builder.HasIndex(x => x.Username).IsUnique(); // უნიკალური Username
+            builder.HasIndex(x => x.Username).IsUnique();
 
             builder.Property(x => x.Email).IsRequired().HasMaxLength(100);
-            builder.Property(x => x.PasswordHash).IsRequired();
-            builder.Property(x => x.Role).IsRequired();
 
-            builder.Property(x => x.IsBlocked).HasDefaultValue(false);
-
-            // აი, ეს ასწორებს შენს შეცდომას (decimal-ის პრობლემას):
+            // --- ესეც decimal-ია და გასწორება სჭირდება ---
             builder.Property(x => x.MonthlyIncome)
                    .HasColumnType("decimal(18,2)")
                    .IsRequired();
+            // ---------------------------------------------
 
-            // კავშირი: User -> Loans
-            builder.HasMany(u => u.Loans)
-                   .WithOne(l => l.User)
-                   .HasForeignKey(l => l.UserId)
-                   .OnDelete(DeleteBehavior.Cascade);
+            builder.Property(x => x.PasswordHash).IsRequired();
+            builder.Property(x => x.Role).IsRequired();
+            builder.Property(x => x.IsBlocked).HasDefaultValue(false);
         }
     }
 }

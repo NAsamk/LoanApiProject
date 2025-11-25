@@ -21,6 +21,7 @@ namespace LoanApp.Infrastructure.Repositories
             return await _context.Users.FindAsync(id);
         }
 
+
         // მომხმარებლის მოძებნა Username-ით (ლოგინისთვის)
         public async Task<User> GetByUsernameAsync(string username)
         {
@@ -39,5 +40,12 @@ namespace LoanApp.Infrastructure.Repositories
         {
             return await _context.Users.AnyAsync(u => u.Email == email || u.Username == username);
         }
+
+        public async Task UpdateAsync(User user)
+        {
+            _context.Users.Update(user);
+            await _context.SaveChangesAsync();
+        }
+
     }
 }

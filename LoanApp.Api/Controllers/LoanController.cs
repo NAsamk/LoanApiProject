@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
 using System;
 using System.Threading.Tasks;
+using System.Linq; // <--- ეს აუცილებელია LINQ-ისთვის
 
 namespace LoanApp.Api.Controllers
 {
@@ -20,32 +21,45 @@ namespace LoanApp.Api.Controllers
             _loanService = loanService;
         }
 
-        // --- დამხმარე მეთოდი ID-ის უსაფრთხოდ ამოსაღებად ---
+        // --- განახლებული, "ჭკვიანი" მეთოდი ---
         private int GetUserId()
         {
-            var idClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+            // 1. ვამოწმებთ მომხმარებელს აქვს თუ არა Claim-ები საერთოდ
+            if (User.Claims == null || !User.Claims.Any())
+            {
+                throw new Exception("ტოკენი ვალიდურია, მაგრამ ის ცარიელია (არ აქვს Claim-ები).");
+            }
 
-            // თუ ID არ არის ტოკენში, დაბრუნდეს გასაგები შეცდომა და არა "Crash"
+            // 2. ვეძებთ ID-ს ყველა შესაძლო სახელით (რომ არ აგვერიოს)
+            var idClaim = User.Claims.FirstOrDefault(c =>
+                c.Type == ClaimTypes.NameIdentifier ||
+                c.Type == "nameid" ||
+                c.Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier");
+
+            // 3. თუ მაინც ვერ ვიპოვეთ, ვაბრუნებთ დეტალურ შეცდომას
             if (idClaim == null || string.IsNullOrEmpty(idClaim.Value))
             {
-                throw new Exception("ავტორიზაციის შეცდომა: ტოკენი არ შეიცავს User ID-ს. გთხოვთ გაიაროთ Login თავიდან.");
+                // ვბეჭდავთ რა Claim-ები გვაქვს, რომ დავინახოთ პრობლემა
+                var existingClaims = string.Join(", ", User.Claims.Select(c => $"{c.Type}"));
+                throw new Exception($"ტოკენში ID ვერ მოიძებნა. ნაპოვნი გასაღებები: [{existingClaims}]");
             }
 
             return int.Parse(idClaim.Value);
         }
-        // ----------------------------------------------------
+        // --------------------------------------
 
         [HttpPost]
         public async Task<IActionResult> CreateLoan([FromBody] LoanCreateDto dto)
         {
             try
             {
-                var userId = GetUserId(); // აქ ვიყენებთ ახალ მეთოდს
+                var userId = GetUserId();
                 await _loanService.AddLoanAsync(userId, dto);
                 return StatusCode(201, "სესხის განაცხადი მიღებულია");
             }
             catch (Exception ex)
             {
+                // 400 Bad Request დაბრუნდება შეცდომის ტექსტით
                 return BadRequest(new { error = ex.Message });
             }
         }

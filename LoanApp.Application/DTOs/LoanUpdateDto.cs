@@ -13,3 +13,5 @@ namespace LoanApp.Application.DTOs
         public LoanType LoanType { get; set; }
     }
 }
+
+

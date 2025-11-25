@@ -9,10 +9,11 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using System.Text;
-using System.Text.Json.Serialization; // აუცილებელია IgnoreCycles-ისთვის
+using System.Text.Json.Serialization;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using LoanApp.Application.Validators;
+using System.IdentityModel.Tokens.Jwt;
 
 namespace LoanApp.Api
 {
@@ -20,7 +21,10 @@ namespace LoanApp.Api
     {
         public static void Main(string[] args)
         {
-            // 1. Serilog-ის ინიციალიზაცია
+            // 1. Claim-ების ავტომატური გადაკეთების გათიშვა (მნიშვნელოვანია!)
+            JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
+
+            // 2. Serilog-ის ინიციალიზაცია
             Log.Logger = new LoggerConfiguration()
                 .ReadFrom.Configuration(new ConfigurationBuilder()
                     .AddJsonFile("appsettings.json")
@@ -33,7 +37,7 @@ namespace LoanApp.Api
 
                 var builder = WebApplication.CreateBuilder(args);
 
-                // 2. Serilog-ის ჩართვა ჰოსტში
+                // 3. Serilog-ის ჩართვა ჰოსტში
                 builder.Host.UseSerilog();
 
                 // --- Database Connection ---
@@ -45,14 +49,14 @@ namespace LoanApp.Api
                 // --- Services Registration (DI) ---
                 builder.Services.AddScoped<ILoanService, LoanService>();
                 builder.Services.AddScoped<IAuthService, AuthService>();
+                builder.Services.AddScoped<IAccountantService, AccountantService>();
 
                 // --- Repositories Registration (DI) ---
                 builder.Services.AddScoped<IUserRepository, UserRepository>();
                 builder.Services.AddScoped<ILoanRepository, LoanRepository>();
 
                 // --- JWT Authentication Setup ---
-                // უსაფრთხოებისთვის ეს გასაღები უნდა იყოს იგივე, რაც AuthService-ში
-                // გასაღები უნდა იყოს მინიმუმ 64 სიმბოლო!
+                // ეს გასაღები ზუსტად იგივე უნდა იყოს, რაც AuthService-ში!
                 var jwtKey = builder.Configuration["JwtSettings:Key"] ?? "SuperSecretKeyForLoanAppThatIsLongEnoughForSHA512_AtLeast64CharactersLong_2024!";
 
                 builder.Services.AddAuthentication(options =>
@@ -74,7 +78,6 @@ namespace LoanApp.Api
                 });
 
                 // --- Controllers & Circular Reference Fix ---
-                // ეს ნაწილი (IgnoreCycles) აუცილებელია, რომ Swagger არ გაჭედოს
                 builder.Services.AddControllers()
                     .AddJsonOptions(options =>
                     {
@@ -84,17 +87,15 @@ namespace LoanApp.Api
                 // --- Fluent Validation Setup ---
                 builder.Services.AddFluentValidationAutoValidation()
                                 .AddFluentValidationClientsideAdapters();
-                // ეძებს და არეგისტრირებს ყველა ვალიდატორს
                 builder.Services.AddValidatorsFromAssemblyContaining<UserRegisterValidator>();
 
                 builder.Services.AddEndpointsApiExplorer();
 
-                // --- Swagger Configuration with JWT Support ---
+                // --- Swagger Configuration ---
                 builder.Services.AddSwaggerGen(c =>
                 {
                     c.SwaggerDoc("v1", new OpenApiInfo { Title = "Loan API", Version = "v1" });
 
-                    // "Authorize" ღილაკის დამატება Swagger-ში
                     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
                     {
                         Description = "შეიყვანეთ ტოკენი ამ ფორმატში: Bearer {თქვენი_ტოკენი}",
@@ -117,9 +118,22 @@ namespace LoanApp.Api
                     });
                 });
 
+                // --- CORS Setup ---
+                builder.Services.AddCors(options =>
+                {
+                    options.AddPolicy("AllowAll", builder =>
+                    {
+                        builder.AllowAnyOrigin()
+                               .AllowAnyMethod()
+                               .AllowAnyHeader();
+                    });
+                });
+
                 var app = builder.Build();
 
-                // --- Auto Migration (ბაზის შექმნა ყოველ გაშვებაზე) ---
+                app.UseCors("AllowAll");
+
+                // --- Auto Migration & Seeding ---
                 using (var scope = app.Services.CreateScope())
                 {
                     var services = scope.ServiceProvider;
@@ -127,20 +141,21 @@ namespace LoanApp.Api
                     {
                         var context = services.GetRequiredService<LoanDbContext>();
 
-                        // 1. თუ ბაზა არსებობს, წავშალოთ (რომ ძველი პრობლემები მოშორდეს)
-                        // ყურადღება: ეს წაშლის მონაცემებს ყოველ გაშვებაზე (დეველოპმენტისთვის OK არის)
+                        // 1. ვშლით ძველ მონაცემებს (თუ გინდა სუფთა ფურცლიდან დაწყება)
+                        // თუ გინდა მონაცემები შეინახო, დააკომენტარე ეს ხაზი:
                         context.Database.EnsureDeleted();
 
-                        // 2. შევქმნათ ბაზა და ცხრილები სუფთა ფურცლიდან
+                        // 2. ვქმნით ახალ ბაზას (თუ არ არსებობს)
                         context.Database.EnsureCreated();
 
-                        Log.Information("ბაზა წარმატებით შეიქმნა!");
+                        // 3. ვქმნით ადმინს (ავტომატურად)
+                        DbSeeder.Seed(context);
+
+                        Log.Information("ბაზა შეიქმნა და ადმინი დაემატა!");
                     }
                     catch (Exception ex)
                     {
-                        // აქ throw-ს ვწერთ, რომ თუ ერორია, პროგრამა გაჩერდეს და დავინახოთ!
-                        Log.Error(ex, "ბაზის შექმნის დროს მოხდა კრიტიკული შეცდომა");
-                        throw;
+                        Log.Error(ex, "ბაზის შექმნის დროს მოხდა შეცდომა");
                     }
                 }
 
@@ -151,11 +166,9 @@ namespace LoanApp.Api
                     app.UseSwaggerUI();
                 }
 
-                app.UseSerilogRequestLogging(); // ლოგირება
-
-                app.UseAuthentication(); // 1. ვინ ხარ?
-                app.UseAuthorization();  // 2. რა უფლება გაქვს?
-                
+                app.UseSerilogRequestLogging();
+                app.UseAuthentication();
+                app.UseAuthorization();
                 app.MapControllers();
 
                 app.Run();

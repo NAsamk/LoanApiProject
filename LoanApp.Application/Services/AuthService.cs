@@ -10,15 +10,15 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
-// თუ BCrypt-ზე გაწითლდა, დარწმუნდი რომ დაინსტალირებული გაქვს პაკეტი: BCrypt.Net-Next
 using BCrypt.Net;
+                                
 
 namespace LoanApp.Application.Services
 {
     public class AuthService : IAuthService
     {
         private readonly IUserRepository _userRepo;
-        private readonly IConfiguration _configuration; // appsettings.json-დან მონაცემების წასაკითხად
+        private readonly IConfiguration _configuration;
 
         public AuthService(IUserRepository userRepo, IConfiguration configuration)
         {
@@ -28,16 +28,13 @@ namespace LoanApp.Application.Services
 
         public async Task RegisterAsync(UserRegisterDto dto)
         {
-            // 1. შემოწმება: არსებობს თუ არა უკვე ასეთი იუზერი
             if (await _userRepo.ExistsAsync(dto.Email, dto.Username))
             {
                 throw new Exception("მომხმარებელი ამ მეილით ან username-ით უკვე არსებობს.");
             }
 
-            // 2. პაროლის ჰეშირება
             string passwordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
 
-            // 3. ახალი იუზერის შექმნა
             var user = new User
             {
                 Firstname = dto.FirstName,
@@ -46,7 +43,7 @@ namespace LoanApp.Application.Services
                 Email = dto.Email,
                 Age = dto.Age,
                 MonthlyIncome = dto.MonthlyIncome,
-                Role = "User", // Default როლი
+                Role = "User",
                 PasswordHash = passwordHash,
                 IsBlocked = false
             };
@@ -56,20 +53,14 @@ namespace LoanApp.Application.Services
 
         public async Task<string> LoginAsync(UserLoginDto dto)
         {
-            // 1. იუზერის მოძებნა
             var user = await _userRepo.GetByUsernameAsync(dto.Username);
-            if (user == null)
-            {
-                throw new Exception("მომხმარებელი ან პაროლი არასწორია.");
-            }
+            if (user == null) throw new Exception("მომხმარებელი ან პაროლი არასწორია.");
 
-            // 2. პაროლის შედარება
             if (!BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
             {
                 throw new Exception("მომხმარებელი ან პაროლი არასწორია.");
             }
 
-            // 3. ტოკენის გენერაცია
             return GenerateToken(user);
         }
 
@@ -79,14 +70,13 @@ namespace LoanApp.Application.Services
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Role, user.Role) // როლი აუცილებელია ავტორიზაციისთვის!
+                new Claim(ClaimTypes.Role, user.Role)
             };
 
-            // Secret Key-ს წაკითხვა კონფიგურაციიდან
-            // აქაც იგივე გრძელი გასაღები ჩაწერე
+            // Use the same long key from config or fallback
             var keyString = _configuration["JwtSettings:Key"] ?? "SuperSecretKeyForLoanAppThatIsLongEnoughForSHA512_AtLeast64CharactersLong_2024!";
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyString));
 
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyString));
             var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha512Signature);
 
             var token = new JwtSecurityToken(

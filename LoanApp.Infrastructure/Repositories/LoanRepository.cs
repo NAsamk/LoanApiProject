@@ -53,5 +53,10 @@ namespace LoanApp.Infrastructure.Repositories
             _context.Loans.Remove(loan);
             await _context.SaveChangesAsync();
         }
+
+        public async Task<List<Loan>> GetAllAsync()
+        {
+            return await _context.Loans.ToListAsync();
+        }
     }
 }

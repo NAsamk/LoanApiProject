@@ -5,7 +5,6 @@ namespace LoanApp.Infrastructure.Data
 {
     public class LoanDbContext : DbContext
     {
-        // ეს კონსტრუქტორი აუცილებელია!
         public LoanDbContext(DbContextOptions<LoanDbContext> options)
             : base(options)
         {
@@ -16,7 +15,9 @@ namespace LoanApp.Infrastructure.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // ეს ხაზი ეძებს ყველა Configuration ფაილს და ააქტიურებს მათ
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(LoanDbContext).Assembly);
+
             base.OnModelCreating(modelBuilder);
         }
     }
