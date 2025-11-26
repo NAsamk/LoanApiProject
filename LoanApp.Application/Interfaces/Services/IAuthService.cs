@@ -6,6 +6,6 @@ namespace LoanApp.Application.Interfaces.Services
     public interface IAuthService
     {
         Task RegisterAsync(UserRegisterDto dto);
-        Task<string> LoginAsync(UserLoginDto dto); // აბრუნებს ტოკენს (string)
+        Task<string> LoginAsync(UserLoginDto dto); 
     }
 }

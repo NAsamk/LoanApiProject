@@ -2,8 +2,8 @@
 {
     public enum Currency
     {
-        GEL = 1,
-        USD = 2,
-        EUR = 3
+        GEL = 0,
+        USD = 1,
+        EUR = 2
     }
 }

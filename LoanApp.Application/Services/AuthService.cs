@@ -1,4 +1,5 @@
-﻿using LoanApp.Application.DTOs;
+﻿using BCrypt.Net;
+using LoanApp.Application.DTOs;
 using LoanApp.Application.Interfaces.Repositories;
 using LoanApp.Application.Interfaces.Services;
 using LoanApp.Domain.Entities;
@@ -9,8 +10,9 @@ using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using LoanApp.Domain.Enums;
+
 using System.Threading.Tasks;
-using BCrypt.Net;
                                 
 
 namespace LoanApp.Application.Services
@@ -37,13 +39,13 @@ namespace LoanApp.Application.Services
 
             var user = new User
             {
-                Firstname = dto.FirstName,
-                Lastname = dto.LastName,
+                Firstname = dto.Firstname,
+                Lastname = dto.Lastname,
                 Username = dto.Username,
                 Email = dto.Email,
                 Age = dto.Age,
                 MonthlyIncome = dto.MonthlyIncome,
-                Role = "User",
+                Role = UserRole.User,
                 PasswordHash = passwordHash,
                 IsBlocked = false
             };
@@ -66,26 +68,35 @@ namespace LoanApp.Application.Services
 
         private string GenerateToken(User user)
         {
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Role, user.Role)
-            };
+            var jwtSection = _configuration.GetSection("JwtSettings");
+            var keyString = jwtSection["Key"];
+            var issuer = jwtSection["Issuer"];
+            var audience = jwtSection["Audience"];
+            var expiresMinutes = int.TryParse(jwtSection["ExpiresMinutes"], out var m) ? m : 60;
 
-            // Use the same long key from config or fallback
-            var keyString = _configuration["JwtSettings:Key"] ?? "SuperSecretKeyForLoanAppThatIsLongEnoughForSHA512_AtLeast64CharactersLong_2024!";
+            if (string.IsNullOrWhiteSpace(keyString))
+                throw new InvalidOperationException("JWT key is not configured.");
+
+            var claims = new List<Claim>
+    {
+        new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+        new Claim(ClaimTypes.Name, user.Username),
+        new Claim(ClaimTypes.Role, user.Role.ToString())
+    };
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(keyString));
-            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha512Signature);
+            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha512);
 
             var token = new JwtSecurityToken(
+                issuer: issuer,
+                audience: audience,
                 claims: claims,
-                expires: DateTime.Now.AddDays(1),
+                expires: DateTime.UtcNow.AddMinutes(expiresMinutes),
                 signingCredentials: creds
             );
 
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
+
     }
 }

@@ -16,16 +16,18 @@ namespace LoanApp.Infrastructure.Configurations
             builder.HasIndex(x => x.Username).IsUnique();
 
             builder.Property(x => x.Email).IsRequired().HasMaxLength(100);
+            builder.HasIndex(x => x.Email).IsUnique();
 
-            // --- ესეც decimal-ია და გასწორება სჭირდება ---
             builder.Property(x => x.MonthlyIncome)
                    .HasColumnType("decimal(18,2)")
                    .IsRequired();
-            // ---------------------------------------------
 
             builder.Property(x => x.PasswordHash).IsRequired();
-            builder.Property(x => x.Role).IsRequired();
+            builder.Property(x => x.Role).IsRequired().HasMaxLength(50);
             builder.Property(x => x.IsBlocked).HasDefaultValue(false);
+
+            builder.Property(x => x.CreatedAt)
+                   .HasDefaultValueSql("GETUTCDATE()");
         }
     }
 }

@@ -3,7 +3,6 @@ using LoanApp.Domain.Entities;
 using LoanApp.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace LoanApp.Infrastructure.Repositories
@@ -17,46 +16,50 @@ namespace LoanApp.Infrastructure.Repositories
             _context = context;
         }
 
-        // 1. სესხის დამატება
         public async Task AddAsync(Loan loan)
         {
             await _context.Loans.AddAsync(loan);
             await _context.SaveChangesAsync();
         }
 
-        // 2. მომხმარებლის სესხების წამოღება
-        public async Task<List<Loan>> GetLoansByUserIdAsync(int userId)
+    
+        public async Task<List<Loan>> GetAllAsync()
         {
             return await _context.Loans
-                                 .Where(x => x.UserId == userId)
+                                 .Include(l => l.User)
                                  .ToListAsync();
         }
 
-        // --- ახალი მეთოდები (რაც გაკლდა) ---
-
-        // 3. კონკრეტული სესხის პოვნა ID-ით
         public async Task<Loan?> GetByIdAsync(int id)
         {
-            return await _context.Loans.FindAsync(id);
+            return await _context.Loans
+                                 .Include(l => l.User)
+                                 .FirstOrDefaultAsync(l => l.Id == id);
         }
 
-        // 4. სესხის განახლება
+       
+        public async Task<List<Loan>> GetLoansByUserIdAsync(int userId)
+        {
+            return await _context.Loans
+                                 .Where(l => l.UserId == userId)
+                                 .ToListAsync();
+        }
+
         public async Task UpdateAsync(Loan loan)
         {
-            _context.Loans.Update(loan);
-            await _context.SaveChangesAsync();
+            var existing = await _context.Loans.FindAsync(loan.Id);
+            if (existing != null)
+            {
+                _context.Entry(existing).CurrentValues.SetValues(loan);
+                await _context.SaveChangesAsync();
+            }
         }
 
-        // 5. სესხის წაშლა
+        
         public async Task DeleteAsync(Loan loan)
         {
             _context.Loans.Remove(loan);
             await _context.SaveChangesAsync();
-        }
-
-        public async Task<List<Loan>> GetAllAsync()
-        {
-            return await _context.Loans.ToListAsync();
         }
     }
 }

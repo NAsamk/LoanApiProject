@@ -10,14 +10,12 @@ namespace LoanApp.Infrastructure.Data
         {
         }
 
-        public DbSet<User> Users { get; set; }
-        public DbSet<Loan> Loans { get; set; }
+        public DbSet<User> Users { get; set; } = null!;
+        public DbSet<Loan> Loans { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // ეს ხაზი ეძებს ყველა Configuration ფაილს და ააქტიურებს მათ
             modelBuilder.ApplyConfigurationsFromAssembly(typeof(LoanDbContext).Assembly);
-
             base.OnModelCreating(modelBuilder);
         }
     }

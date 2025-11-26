@@ -1,5 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.Extensions.Configuration;
+using System.IO;
 
 namespace LoanApp.Infrastructure.Data
 {
@@ -7,10 +9,20 @@ namespace LoanApp.Infrastructure.Data
     {
         public LoanDbContext CreateDbContext(string[] args)
         {
-            var optionsBuilder = new DbContextOptionsBuilder<LoanDbContext>();
+            var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
 
-            // აქ ვუთითებთ კონექშენს პირდაპირ, რომ მიგრაციამ დაინახოს
-            optionsBuilder.UseSqlServer("Server=(localdb)\\mssqllocaldb;Database=LoanAppDb;Trusted_Connection=True;MultipleActiveResultSets=true");
+            var config = new ConfigurationBuilder()
+                .SetBasePath(Directory.GetCurrentDirectory())
+                .AddJsonFile("appsettings.json", optional: false)
+                .AddJsonFile($"appsettings.{env}.json", optional: true)
+                .AddEnvironmentVariables()
+                .Build();
+
+            var optionsBuilder = new DbContextOptionsBuilder<LoanDbContext>();
+            var conn = config.GetConnectionString("DefaultConnection")
+                       ?? "Server=(localdb)\\mssqllocaldb;Database=LoanAppDb;Trusted_Connection=True;MultipleActiveResultSets=true";
+
+            optionsBuilder.UseSqlServer(conn);
 
             return new LoanDbContext(optionsBuilder.Options);
         }

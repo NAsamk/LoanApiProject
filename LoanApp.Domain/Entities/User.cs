@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using LoanApp.Domain.Enums;
+using System.Collections.Generic;
 
 namespace LoanApp.Domain.Entities
 {
@@ -6,23 +7,24 @@ namespace LoanApp.Domain.Entities
     {
         public int Id { get; set; }
 
-        // საწყისი მნიშვნელობები (= string.Empty)
-        public string Firstname { get; set; } = string.Empty;
-        public string Lastname { get; set; } = string.Empty;
-
-        public string Username { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty;
-
+        public required string Firstname { get; set; } = string.Empty;
+        public required string Lastname { get; set; } = string.Empty;
+        public required string Username { get; set; } = string.Empty;
+        public required string Email { get; set; } = string.Empty;
         public int Age { get; set; }
         public decimal MonthlyIncome { get; set; }
-
         public bool IsBlocked { get; set; } = false;
-
         public string PasswordHash { get; set; } = string.Empty;
+        public UserRole Role { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        public string Role { get; set; } = string.Empty;
-
-        // კოლექციის ინიციალიზაცია (= new List<Loan>())
         public ICollection<Loan> Loans { get; set; } = new List<Loan>();
     }
 }
+
+
+      
+
+      
+      
+   

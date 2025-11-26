@@ -10,7 +10,6 @@ namespace LoanApp.Application.Interfaces.Services
         Task AddLoanAsync(int userId, LoanCreateDto dto);
         Task<List<Loan>> GetUserLoansAsync(int userId);
 
-        // ახალი მეთოდები:
         Task UpdateLoanAsync(int userId, int loanId, LoanUpdateDto dto);
         Task DeleteLoanAsync(int userId, int loanId);
     }

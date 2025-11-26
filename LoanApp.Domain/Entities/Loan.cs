@@ -15,11 +15,7 @@ namespace LoanApp.Domain.Entities
         public LoanStatus Status { get; set; } = LoanStatus.Processing;
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-
-        // Foreign Key
         public int UserId { get; set; }
-
-        // Fix: null! ეუბნება კომპილატორს, რომ ეს ველი შეივსება მოგვიანებით (EF-ის მიერ)
         public User User { get; set; } = null!;
     }
 }

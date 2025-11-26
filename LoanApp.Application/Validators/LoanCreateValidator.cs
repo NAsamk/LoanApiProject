@@ -10,7 +10,7 @@ namespace LoanApp.Application.Validators
             RuleFor(x => x.Amount)
                 .GreaterThan(0).WithMessage("თანხა უნდა იყოს დადებითი");
 
-            // PeriodMonths - სწორი სახელი
+            
             RuleFor(x => x.PeriodMonths)
                 .GreaterThan(0).WithMessage("პერიოდი უნდა იყოს მინიმუმ 1 თვე");
 
@@ -19,7 +19,7 @@ namespace LoanApp.Application.Validators
                 .Must(c => c == "GEL" || c == "USD" || c == "EUR")
                 .WithMessage("ვალუტა უნდა იყოს GEL, USD ან EUR");
 
-            // LoanType - სწორი სახელი
+          
             RuleFor(x => x.LoanType)
                 .IsInEnum().WithMessage("სესხის ტიპი არასწორია");
         }

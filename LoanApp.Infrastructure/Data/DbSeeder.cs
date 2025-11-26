@@ -1,5 +1,7 @@
-﻿using LoanApp.Domain.Entities;
-using BCrypt.Net;
+﻿using BCrypt.Net;
+using LoanApp.Domain.Entities;
+using LoanApp.Domain.Enums;
+using System.Data;
 using System.Linq;
 
 namespace LoanApp.Infrastructure.Data
@@ -8,10 +10,9 @@ namespace LoanApp.Infrastructure.Data
     {
         public static void Seed(LoanDbContext context)
         {
-            // ვამოწმებთ, არსებობს თუ არა ბაზაში თუნდაც ერთი ბუღალტერი
-            if (!context.Users.Any(u => u.Role == "Accountant"))
+           
+            if (!context.Users.Any(u => u.Username == "admin"))
             {
-                // თუ არ არსებობს, ვქმნით ახალს
                 var adminUser = new User
                 {
                     Firstname = "Admin",
@@ -19,10 +20,10 @@ namespace LoanApp.Infrastructure.Data
                     Username = "admin",
                     Email = "admin@loanapp.com",
                     Age = 30,
-                    MonthlyIncome = 5000,
-                    Role = "Accountant", // როლი: ბუღალტერი
+                    MonthlyIncome = 5000m,
+                    Role = UserRole.Accountant,
                     IsBlocked = false,
-                    PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123!") // პაროლი: Admin123!
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword("Admin123!", workFactor: 12)
                 };
 
                 context.Users.Add(adminUser);

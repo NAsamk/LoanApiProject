@@ -5,10 +5,12 @@ namespace LoanApp.Application.Interfaces.Repositories
 {
     public interface IUserRepository
     {
-        Task<User> GetByIdAsync(int id);
-        Task<User> GetByUsernameAsync(string username); // ეს დაემატა
-        Task AddAsync(User user); // ეს დაემატა
-        Task<bool> ExistsAsync(string email, string username); // დუბლიკატების შესამოწმებლად
+      
+        Task<User?> GetByIdAsync(int id);
+        Task<User?> GetByUsernameAsync(string username);
+
+        Task<bool> ExistsAsync(string email, string username);
+        Task AddAsync(User user);
         Task UpdateAsync(User user);
     }
 }

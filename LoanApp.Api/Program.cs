@@ -21,15 +21,13 @@ namespace LoanApp.Api
     {
         public static void Main(string[] args)
         {
-            // 1. Claim-ების ავტომატური გადაკეთების გათიშვა (მნიშვნელოვანია!)
             JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
-            // 2. Serilog-ის ინიციალიზაცია
-            Log.Logger = new LoggerConfiguration()
-                .ReadFrom.Configuration(new ConfigurationBuilder()
-                    .AddJsonFile("appsettings.json")
-                    .Build())
-                .CreateLogger();
+            var configuration = new ConfigurationBuilder()
+                .AddJsonFile("appsettings.json")
+                .Build();
+
+         
 
             try
             {
@@ -37,27 +35,23 @@ namespace LoanApp.Api
 
                 var builder = WebApplication.CreateBuilder(args);
 
-                // 3. Serilog-ის ჩართვა ჰოსტში
                 builder.Host.UseSerilog();
 
-                // --- Database Connection ---
+   
                 builder.Services.AddDbContext<LoanDbContext>(options =>
                 {
-                    options.UseSqlServer(builder.Configuration.GetConnectionString("defaultConnection"));
+                    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
                 });
 
-                // --- Services Registration (DI) ---
                 builder.Services.AddScoped<ILoanService, LoanService>();
                 builder.Services.AddScoped<IAuthService, AuthService>();
                 builder.Services.AddScoped<IAccountantService, AccountantService>();
-
-                // --- Repositories Registration (DI) ---
                 builder.Services.AddScoped<IUserRepository, UserRepository>();
                 builder.Services.AddScoped<ILoanRepository, LoanRepository>();
 
-                // --- JWT Authentication Setup ---
-                // ეს გასაღები ზუსტად იგივე უნდა იყოს, რაც AuthService-ში!
-                var jwtKey = builder.Configuration["JwtSettings:Key"] ?? "SuperSecretKeyForLoanAppThatIsLongEnoughForSHA512_AtLeast64CharactersLong_2024!";
+          
+                var jwtKey = builder.Configuration["JwtSettings:Key"];
+                if (string.IsNullOrEmpty(jwtKey)) jwtKey = "SuperSecretKeyForLoanAppThatIsLongEnoughForSHA512_AtLeast64CharactersLong_2024!";
 
                 builder.Services.AddAuthentication(options =>
                 {
@@ -77,63 +71,41 @@ namespace LoanApp.Api
                     };
                 });
 
-                // --- Controllers & Circular Reference Fix ---
-                builder.Services.AddControllers()
-                    .AddJsonOptions(options =>
-                    {
-                        options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
-                    });
-
-                // --- Fluent Validation Setup ---
-                builder.Services.AddFluentValidationAutoValidation()
-                                .AddFluentValidationClientsideAdapters();
+            
+                builder.Services.AddControllers().AddJsonOptions(options =>
+                {
+                    options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+                });
+                builder.Services.AddFluentValidationAutoValidation().AddFluentValidationClientsideAdapters();
                 builder.Services.AddValidatorsFromAssemblyContaining<UserRegisterValidator>();
 
-                builder.Services.AddEndpointsApiExplorer();
 
-                // --- Swagger Configuration ---
+                builder.Services.AddEndpointsApiExplorer();
                 builder.Services.AddSwaggerGen(c =>
                 {
                     c.SwaggerDoc("v1", new OpenApiInfo { Title = "Loan API", Version = "v1" });
-
                     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
                     {
-                        Description = "შეიყვანეთ ტოკენი ამ ფორმატში: Bearer {თქვენი_ტოკენი}",
+                        Description = "JWT Authorization",
                         Name = "Authorization",
                         In = ParameterLocation.Header,
-                        Type = SecuritySchemeType.ApiKey,
-                        Scheme = "Bearer"
+                        Type = SecuritySchemeType.Http,
+                        Scheme = "bearer"
                     });
-
                     c.AddSecurityRequirement(new OpenApiSecurityRequirement
                     {
-                        {
-                            new OpenApiSecurityScheme
-                            {
-                                Reference = new OpenApiReference
-                                { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
-                            },
-                            new string[] {}
-                        }
+                        { new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" } }, new string[] {} }
                     });
                 });
 
-                // --- CORS Setup ---
+                
                 builder.Services.AddCors(options =>
                 {
-                    options.AddPolicy("AllowAll", builder =>
-                    {
-                        builder.AllowAnyOrigin()
-                               .AllowAnyMethod()
-                               .AllowAnyHeader();
-                    });
+                    options.AddPolicy("AllowAll", b => b.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
                 });
 
                 var app = builder.Build();
 
-                app.UseCors("AllowAll");
-
-                // --- Auto Migration & Seeding ---
                 using (var scope = app.Services.CreateScope())
                 {
                     var services = scope.ServiceProvider;
@@ -141,31 +113,26 @@ namespace LoanApp.Api
                     {
                         var context = services.GetRequiredService<LoanDbContext>();
 
-                        // 1. ვშლით ძველ მონაცემებს (თუ გინდა სუფთა ფურცლიდან დაწყება)
-                        // თუ გინდა მონაცემები შეინახო, დააკომენტარე ეს ხაზი:
-                        context.Database.EnsureDeleted();
+                 
+                        context.Database.Migrate();
 
-                        // 2. ვქმნით ახალ ბაზას (თუ არ არსებობს)
-                        context.Database.EnsureCreated();
-
-                        // 3. ვქმნით ადმინს (ავტომატურად)
                         DbSeeder.Seed(context);
-
-                        Log.Information("ბაზა შეიქმნა და ადმინი დაემატა!");
+                        Log.Information("ბაზა შემოწმდა და განახლდა.");
                     }
                     catch (Exception ex)
                     {
-                        Log.Error(ex, "ბაზის შექმნის დროს მოხდა შეცდომა");
+                        Log.Error(ex, "ბაზის ინიციალიზაციის პრობლემა.");
                     }
                 }
+                
 
-                // --- HTTP Request Pipeline ---
                 if (app.Environment.IsDevelopment())
                 {
                     app.UseSwagger();
                     app.UseSwaggerUI();
                 }
 
+                app.UseCors("AllowAll");
                 app.UseSerilogRequestLogging();
                 app.UseAuthentication();
                 app.UseAuthorization();
@@ -175,7 +142,8 @@ namespace LoanApp.Api
             }
             catch (Exception ex)
             {
-                Log.Fatal(ex, "აპლიკაცია მოულოდნელად გაჩერდა (Crashed)");
+               
+                Log.Fatal(ex, "აპლიკაცია მოულოდნელად გაჩერდა");
             }
             finally
             {

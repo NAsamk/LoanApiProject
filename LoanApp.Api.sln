@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.14.36616.10 d17.14
+VisualStudioVersion = 17.14.36616.10
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LoanApp.Api", "LoanApp.Api\LoanApp.Api.csproj", "{13977F64-2DBB-435A-A646-8CB1CB8E0982}"
 EndProject
@@ -10,6 +10,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LoanApp.Application", "LoanApp.Application\LoanApp.Application.csproj", "{B4001F5B-195E-4953-9F22-F5B63B7825AD}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LoanApp.Infrastructure", "LoanApp.Infrastructure\LoanApp.Infrastructure.csproj", "{0C5EFD5C-9854-4929-90E8-3E3641E08595}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LoanApp.Tests", "LoanApp.Tests\LoanApp.Tests.csproj", "{8BC17BF0-FD6F-4C72-82FE-D867080B73BF}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -33,6 +35,10 @@ Global
 		{0C5EFD5C-9854-4929-90E8-3E3641E08595}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0C5EFD5C-9854-4929-90E8-3E3641E08595}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0C5EFD5C-9854-4929-90E8-3E3641E08595}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8BC17BF0-FD6F-4C72-82FE-D867080B73BF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8BC17BF0-FD6F-4C72-82FE-D867080B73BF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8BC17BF0-FD6F-4C72-82FE-D867080B73BF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8BC17BF0-FD6F-4C72-82FE-D867080B73BF}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
